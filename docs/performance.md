@@ -24,6 +24,10 @@ Results from 2026-11-22: .NET 10.0, Release, stateless server (the default), AMD
 | 64 | HTTP GET | 14666 | 4.11 | 6.77 | 8.69 |
 | 64 | MCP get_account | 11024 | 5.73 | 8.27 | 9.74 |
 
+![Median latency and calls per second for both paths](images/tool-latency.svg)
+
+The chart is drawn from this table by `python benchmarks/McpKit.LoadTest/chart.py`, so update both together.
+
 ## Reading the numbers
 
 - With one client a tool call takes about 0.35 ms more than the plain GET at the median. A model takes hundreds of milliseconds to decide on the next call, so for an agent this is noise.

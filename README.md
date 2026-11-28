@@ -260,7 +260,9 @@ That serves the eight read-only Petstore operations at `http://localhost:8080/mc
 
 ## Design notes
 
-Decisions are recorded in [docs/adr](docs/adr/README.md). What a tool call costs next to a plain HTTP call, from a load test with up to 64 clients, is in [docs/performance.md](docs/performance.md).
+Decisions are recorded in [docs/adr](docs/adr/README.md). What a tool call costs next to a plain HTTP call, from a load test with up to 64 clients, is in [docs/performance.md](docs/performance.md). In short, a tool call adds about 0.35 ms at the median with one client:
+
+![Median latency and calls per second for HTTP GET and the get_account tool at 1, 8, 32 and 64 clients](docs/images/tool-latency.svg)
 
 ## License
 
