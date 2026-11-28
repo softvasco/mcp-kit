@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" font-family="'IBM Plex Mono', ui-monospace, Consolas, monospace" role="img" aria-label="Median latency and calls per second for HTTP GET and the MCP get_account tool at 1, 8, 32 and 64 clients">
+<rect width="1000" height="440" rx="8" fill="#1e1e1e"/>
+<text x="40" y="38" fill="#f2f0eb" font-size="18" font-weight="600">get_account as an MCP tool vs the same endpoint over HTTP</text>
+<rect x="640" y="26" width="12" height="12" rx="2" fill="#bdbab2"/><text x="658" y="37" fill="#f2f0eb" font-size="13">HTTP GET</text>
+<rect x="750" y="26" width="12" height="12" rx="2" fill="#ff5a5f"/><text x="768" y="37" fill="#f2f0eb" font-size="13">MCP get_account</text>
+<text x="40" y="78" fill="#f2f0eb" font-size="16" font-weight="600">Median latency, ms (lower is better)</text>
+<line x1="90" x2="470" y1="350.0" y2="350.0" stroke="#3a3a3a" stroke-width="1"/>
+<text x="82" y="354.0" fill="#bdbab2" font-size="11" text-anchor="end">0.00</text>
+<line x1="90" x2="470" y1="292.5" y2="292.5" stroke="#3a3a3a" stroke-width="1"/>
+<text x="82" y="296.5" fill="#bdbab2" font-size="11" text-anchor="end">1.50</text>
+<line x1="90" x2="470" y1="235.0" y2="235.0" stroke="#3a3a3a" stroke-width="1"/>
+<text x="82" y="239.0" fill="#bdbab2" font-size="11" text-anchor="end">3.00</text>
+<line x1="90" x2="470" y1="177.5" y2="177.5" stroke="#3a3a3a" stroke-width="1"/>
+<text x="82" y="181.5" fill="#bdbab2" font-size="11" text-anchor="end">4.50</text>
+<line x1="90" x2="470" y1="120.0" y2="120.0" stroke="#3a3a3a" stroke-width="1"/>
+<text x="82" y="124.0" fill="#bdbab2" font-size="11" text-anchor="end">6.00</text>
+<path d="M106.5,350 v-1.0 q0,-4 4,-4 h22 q4,0 4,4 v1.0 z" fill="#bdbab2"><title>1 clients, HTTP GET: 0.13</title></path>
+<text x="121.5" y="339.0" fill="#f2f0eb" font-size="11" text-anchor="middle">0.13</text>
+<path d="M138.5,350 v-14.4 q0,-4 4,-4 h22 q4,0 4,4 v14.4 z" fill="#ff5a5f"><title>1 clients, MCP get_account: 0.48</title></path>
+<text x="153.5" y="325.6" fill="#f2f0eb" font-size="11" text-anchor="middle">0.48</text>
+<text x="137.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">1</text>
+<path d="M201.5,350 v-12.5 q0,-4 4,-4 h22 q4,0 4,4 v12.5 z" fill="#bdbab2"><title>8 clients, HTTP GET: 0.43</title></path>
+<text x="216.5" y="327.5" fill="#f2f0eb" font-size="11" text-anchor="middle">0.43</text>
+<path d="M233.5,350 v-17.8 q0,-4 4,-4 h22 q4,0 4,4 v17.8 z" fill="#ff5a5f"><title>8 clients, MCP get_account: 0.57</title></path>
+<text x="248.5" y="322.1" fill="#f2f0eb" font-size="11" text-anchor="middle">0.57</text>
+<text x="232.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">8</text>
+<path d="M296.5,350 v-65.8 q0,-4 4,-4 h22 q4,0 4,4 v65.8 z" fill="#bdbab2"><title>32 clients, HTTP GET: 1.82</title></path>
+<text x="311.5" y="274.2" fill="#f2f0eb" font-size="11" text-anchor="middle">1.82</text>
+<path d="M328.5,350 v-105.6 q0,-4 4,-4 h22 q4,0 4,4 v105.6 z" fill="#ff5a5f"><title>32 clients, MCP get_account: 2.86</title></path>
+<text x="343.5" y="234.4" fill="#f2f0eb" font-size="11" text-anchor="middle">2.86</text>
+<text x="327.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">32</text>
+<path d="M391.5,350 v-153.6 q0,-4 4,-4 h22 q4,0 4,4 v153.6 z" fill="#bdbab2"><title>64 clients, HTTP GET: 4.11</title></path>
+<text x="406.5" y="186.4" fill="#f2f0eb" font-size="11" text-anchor="middle">4.11</text>
+<path d="M423.5,350 v-215.7 q0,-4 4,-4 h22 q4,0 4,4 v215.7 z" fill="#ff5a5f"><title>64 clients, MCP get_account: 5.73</title></path>
+<text x="438.5" y="124.3" fill="#f2f0eb" font-size="11" text-anchor="middle">5.73</text>
+<text x="422.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">64</text>
+<text x="280.0" y="392" fill="#bdbab2" font-size="12" text-anchor="middle">concurrent clients</text>
+<text x="530" y="78" fill="#f2f0eb" font-size="16" font-weight="600">Calls per second (higher is better)</text>
+<line x1="580" x2="960" y1="350.0" y2="350.0" stroke="#3a3a3a" stroke-width="1"/>
+<text x="572" y="354.0" fill="#bdbab2" font-size="11" text-anchor="end">0</text>
+<line x1="580" x2="960" y1="292.5" y2="292.5" stroke="#3a3a3a" stroke-width="1"/>
+<text x="572" y="296.5" fill="#bdbab2" font-size="11" text-anchor="end">5.0k</text>
+<line x1="580" x2="960" y1="235.0" y2="235.0" stroke="#3a3a3a" stroke-width="1"/>
+<text x="572" y="239.0" fill="#bdbab2" font-size="11" text-anchor="end">10.0k</text>
+<line x1="580" x2="960" y1="177.5" y2="177.5" stroke="#3a3a3a" stroke-width="1"/>
+<text x="572" y="181.5" fill="#bdbab2" font-size="11" text-anchor="end">15.0k</text>
+<line x1="580" x2="960" y1="120.0" y2="120.0" stroke="#3a3a3a" stroke-width="1"/>
+<text x="572" y="124.0" fill="#bdbab2" font-size="11" text-anchor="end">20.0k</text>
+<path d="M596.5,350 v-79.2 q0,-4 4,-4 h22 q4,0 4,4 v79.2 z" fill="#bdbab2"><title>1 clients, HTTP GET: 7.2k</title></path>
+<text x="611.5" y="260.8" fill="#f2f0eb" font-size="11" text-anchor="middle">7.2k</text>
+<path d="M628.5,350 v-19.3 q0,-4 4,-4 h22 q4,0 4,4 v19.3 z" fill="#ff5a5f"><title>1 clients, MCP get_account: 2.0k</title></path>
+<text x="643.5" y="320.7" fill="#f2f0eb" font-size="11" text-anchor="middle">2.0k</text>
+<text x="627.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">1</text>
+<path d="M691.5,350 v-191.3 q0,-4 4,-4 h22 q4,0 4,4 v191.3 z" fill="#bdbab2"><title>8 clients, HTTP GET: 17.0k</title></path>
+<text x="706.5" y="148.7" fill="#f2f0eb" font-size="11" text-anchor="middle">17.0k</text>
+<path d="M723.5,350 v-153.2 q0,-4 4,-4 h22 q4,0 4,4 v153.2 z" fill="#ff5a5f"><title>8 clients, MCP get_account: 13.7k</title></path>
+<text x="738.5" y="186.8" fill="#f2f0eb" font-size="11" text-anchor="middle">13.7k</text>
+<text x="722.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">8</text>
+<path d="M786.5,350 v-182.7 q0,-4 4,-4 h22 q4,0 4,4 v182.7 z" fill="#bdbab2"><title>32 clients, HTTP GET: 16.2k</title></path>
+<text x="801.5" y="157.3" fill="#f2f0eb" font-size="11" text-anchor="middle">16.2k</text>
+<path d="M818.5,350 v-116.2 q0,-4 4,-4 h22 q4,0 4,4 v116.2 z" fill="#ff5a5f"><title>32 clients, MCP get_account: 10.5k</title></path>
+<text x="833.5" y="223.8" fill="#f2f0eb" font-size="11" text-anchor="middle">10.5k</text>
+<text x="817.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">32</text>
+<path d="M881.5,350 v-164.7 q0,-4 4,-4 h22 q4,0 4,4 v164.7 z" fill="#bdbab2"><title>64 clients, HTTP GET: 14.7k</title></path>
+<text x="896.5" y="175.3" fill="#f2f0eb" font-size="11" text-anchor="middle">14.7k</text>
+<path d="M913.5,350 v-122.8 q0,-4 4,-4 h22 q4,0 4,4 v122.8 z" fill="#ff5a5f"><title>64 clients, MCP get_account: 11.0k</title></path>
+<text x="928.5" y="217.2" fill="#f2f0eb" font-size="11" text-anchor="middle">11.0k</text>
+<text x="912.5" y="370" fill="#bdbab2" font-size="12" text-anchor="middle">64</text>
+<text x="770.0" y="392" fill="#bdbab2" font-size="12" text-anchor="middle">concurrent clients</text>
+<text x="40" y="426" fill="#bdbab2" font-size="11">.NET 10, Release, stateless server, client and server on one 16-core machine, 2000 calls per client. Table in docs/performance.md.</text>
+</svg>
