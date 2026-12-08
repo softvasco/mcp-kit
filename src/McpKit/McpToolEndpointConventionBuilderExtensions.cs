@@ -44,6 +44,14 @@ public static class McpToolEndpointConventionBuilderExtensions
         return builder.WithMetadata(new ToolRateLimit(permitLimit, window));
     }
 
+    /// <summary>Stops this read tool after <paramref name="budget"/>, instead of the host's timeout.</summary>
+    public static TBuilder WithMcpTimeout<TBuilder>(this TBuilder builder, TimeSpan budget)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        return builder.WithMetadata(new ToolTimeout(budget));
+    }
+
     /// <summary>Masks fields in this tool's output on top of the host's rules.</summary>
     public static TBuilder WithMcpRedaction<TBuilder>(this TBuilder builder, Action<ToolRedaction> configure)
         where TBuilder : IEndpointConventionBuilder

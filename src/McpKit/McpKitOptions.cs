@@ -14,6 +14,9 @@ public sealed class McpKitOptions
     // no default: the right number depends on the API, and a guess blocks real work or does nothing
     public ToolRateLimit? RateLimit { get; set; }
 
+    // read tools only; a write stopped half way leaves the agent unsure whether it happened
+    public ToolTimeout? ToolTimeout { get; set; }
+
     /// <summary>The scheme of resource URIs, as in api://accounts/{id}.</summary>
     public string ResourceScheme { get; set; } = "api";
 

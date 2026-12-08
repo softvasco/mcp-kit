@@ -79,7 +79,12 @@ internal sealed class EndpointMcpServerTool(EndpointTool tool) : McpServerTool
             arguments = call;
         }
 
-        var response = await EndpointToolInvoker.InvokeAsync(tool, arguments.AsReadOnly(), services, user, cancellationToken);
+        var budget = Budget(services);
+        if (await InvokeWithinAsync(budget, arguments.AsReadOnly(), services, user, cancellationToken) is not { } response)
+        {
+            return (ToolResults.TimedOut(budget!.Value), ToolCallOutcome.TimedOut, null);
+        }
+
         var redaction = services.GetRequiredService<McpKitOptions>().Redaction
             .CombinedWith(tool.Endpoint.Metadata.GetMetadata<ToolRedaction>());
 
@@ -87,6 +92,35 @@ internal sealed class EndpointMcpServerTool(EndpointTool tool) : McpServerTool
             ToolResults.Output(ToolOutput.Format(response, redaction), isError: !response.IsSuccess),
             response.IsSuccess ? ToolCallOutcome.Succeeded : ToolCallOutcome.Failed,
             response.StatusCode);
+    }
+
+    private TimeSpan? Budget(IServiceProvider services) => tool.ChangesState
+        ? null
+        : (tool.Endpoint.Metadata.GetMetadata<ToolTimeout>() ?? services.GetRequiredService<McpKitOptions>().ToolTimeout)?.Budget;
+
+    // null when the budget ran out; WaitAsync gives the answer back even if the endpoint ignores its token
+    private async Task<EndpointToolResponse?> InvokeWithinAsync(
+        TimeSpan? budget,
+        IReadOnlyDictionary<string, JsonElement> arguments,
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        CancellationToken cancellationToken)
+    {
+        if (budget is not { } limit)
+        {
+            return await EndpointToolInvoker.InvokeAsync(tool, arguments, services, user, cancellationToken);
+        }
+
+        using var timeout = new CancellationTokenSource(limit, services.GetRequiredService<TimeProvider>());
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        try
+        {
+            return await EndpointToolInvoker.InvokeAsync(tool, arguments, services, user, linked.Token).WaitAsync(linked.Token);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     // not an error: the call did what it should, which is nothing until someone says yes
