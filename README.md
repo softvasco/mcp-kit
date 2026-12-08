@@ -119,7 +119,7 @@ An IBAN then reaches the model as `***0154`.
 
 Every tool call is recorded: tool, caller, a SHA-256 of the arguments, outcome, status, result size and duration, never the argument values. By default that is one log entry per call (event `ToolCalled`); register your own `IToolCallAudit` to write them somewhere else ([ADR 0008](docs/adr/0008-audit-every-tool-call.md)).
 
-The same calls show up in OpenTelemetry. The SDK already traces and times each `tools/call`; McpKit adds the outcome (`succeeded`, `failed`, `confirmation_requested`, `confirmation_refused`, `rate_limited`) and the endpoint's status to that span, plus a `mcpkit.tool.calls` counter and a `mcpkit.tool.duration` histogram per tool and outcome. Add the meter to collect them ([ADR 0015](docs/adr/0015-tool-telemetry-on-top-of-the-sdk.md)):
+The same calls show up in OpenTelemetry. The SDK already traces and times each `tools/call`; McpKit adds the outcome (`succeeded`, `failed`, `confirmation_requested`, `confirmation_refused`, `rate_limited`, `timed_out`) and the endpoint's status to that span, plus a `mcpkit.tool.calls` counter and a `mcpkit.tool.duration` histogram per tool and outcome. Add the meter to collect them ([ADR 0015](docs/adr/0015-tool-telemetry-on-top-of-the-sdk.md)):
 
 ```csharp
 builder.Services.AddOpenTelemetry()
@@ -135,6 +135,16 @@ builder.Services.AddMcpKit(options => options.RateLimit = new ToolRateLimit(60, 
 app.MapPost("/transfers", Transfer)
     .AsMcpWriteTool()
     .WithMcpRateLimit(5, TimeSpan.FromMinutes(1));
+```
+
+A model waits for every result, so a read that hangs stalls the whole agent. Give read tools a time budget: when it runs out the endpoint's token is cancelled and the model gets `tool.timed_out` with `budget_ms`, even if the endpoint ignores the token. Write tools can't have one, because a write stopped half way may still have happened ([ADR 0017](docs/adr/0017-time-budget-for-read-tools.md)):
+
+```csharp
+builder.Services.AddMcpKit(options => options.ToolTimeout = new ToolTimeout(TimeSpan.FromSeconds(5)));
+
+app.MapGet("/accounts/{id}/statement", GetStatement)
+    .AsMcpTool()
+    .WithMcpTimeout(TimeSpan.FromSeconds(15));
 ```
 
 A tool is something the model decides to call. A resource is something the user picks and attaches, like an account or a page of a statement. Mark a GET endpoint with `.AsMcpResource()` and it is listed as a URI template, with its query parameters for paging. A read runs the endpoint with the same authorization and redaction as a tool call, and a 404 comes back as resource not found ([ADR 0013](docs/adr/0013-resources-from-get-endpoints.md)):
