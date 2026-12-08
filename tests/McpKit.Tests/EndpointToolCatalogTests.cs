@@ -97,6 +97,15 @@ public class EndpointToolCatalogTests
     }
 
     [Fact]
+    public void A_timeout_on_a_write_tool_fails_at_discovery()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Discover(app =>
+            app.MapPost("/accounts/{id}/deposits", (Guid id) => id).WithName("Deposit").AsMcpWriteTool().WithMcpTimeout(TimeSpan.FromSeconds(2))));
+
+        Assert.Contains("WithMcpTimeout", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_write_tool_says_it_changes_state()
     {
         var tools = Discover(app =>

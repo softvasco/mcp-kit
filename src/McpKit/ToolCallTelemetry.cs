@@ -51,6 +51,7 @@ internal sealed class ToolCallTelemetry
         ToolCallOutcome.ConfirmationRequested => "confirmation_requested",
         ToolCallOutcome.ConfirmationRefused => "confirmation_refused",
         ToolCallOutcome.RateLimited => "rate_limited",
+        ToolCallOutcome.TimedOut => "timed_out",
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null),
     };
 }

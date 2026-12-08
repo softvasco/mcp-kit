@@ -9,6 +9,7 @@ public enum ToolCallOutcome
     ConfirmationRequested,
     ConfirmationRefused,
     RateLimited,
+    TimedOut,
 }
 
 /// <summary>One tool call for the audit: the arguments' hash, never their values.</summary>

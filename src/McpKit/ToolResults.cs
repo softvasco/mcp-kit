@@ -39,6 +39,14 @@ internal static class ToolResults
             ["retry_after_seconds"] = (int)Math.Ceiling(retryAfter.TotalSeconds),
         }), isError: true);
 
+    public static CallToolResult TimedOut(TimeSpan budget) =>
+        Text(JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["title"] = "The tool took longer than its time budget and was stopped. Try again later or ask for less data.",
+            ["code"] = "tool.timed_out",
+            ["budget_ms"] = (int)budget.TotalMilliseconds,
+        }), isError: true);
+
     public static CallToolResult Text(string text, bool isError) => new()
     {
         Content = [new TextContentBlock { Text = text }],

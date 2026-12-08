@@ -93,6 +93,12 @@ public sealed class EndpointToolCatalog(EndpointDataSource endpoints)
                 $"Endpoint '{methods[0]} {route}' changes state, so it can't be a read-only tool. Use AsMcpWriteTool if agents should call it.");
         }
 
+        if (marker.ChangesState && endpoint.Metadata.GetMetadata<ToolTimeout>() is not null)
+        {
+            throw new InvalidOperationException(
+                $"Endpoint '{methods[0]} {route}' is a write tool, so it can't take WithMcpTimeout: a write stopped half way may still have happened.");
+        }
+
         var name = marker.Name
             ?? endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName
             ?? throw new InvalidOperationException(
