@@ -10,15 +10,26 @@ public static class Program
         builder.Services.AddSingleton<AccountReadModel>();
         builder.Services.AddMcpKit();
 
+        // off unless asked for, so the load test can compare the same tool with and without a cache
+        var cacheSeconds = builder.Configuration.GetValue("Cache:Seconds", 0);
+        if (builder.Configuration.GetConnectionString("Redis") is { Length: > 0 } redis)
+        {
+            builder.Services.AddStackExchangeRedisCache(options => options.Configuration = redis);
+        }
+
         var app = builder.Build();
 
         var accounts = app.MapGroup("/accounts");
 
-        accounts.MapGet("/{id:guid}", (Guid id, AccountReadModel model) =>
+        var getAccount = accounts.MapGet("/{id:guid}", (Guid id, AccountReadModel model) =>
                 model.Find(id) is { } account ? Results.Ok(account) : AccountNotFound(id))
             .WithName("GetAccount")
             .WithSummary("Balance, currency and status of one account")
             .AsMcpTool();
+        if (cacheSeconds > 0)
+        {
+            getAccount.WithMcpCache(TimeSpan.FromSeconds(cacheSeconds), "account:{id}");
+        }
 
         accounts.MapGet("/{id:guid}/statement", (Guid id, AccountReadModel model, int take = 20) =>
             {

@@ -34,7 +34,26 @@ The chart is drawn from this table by `python benchmarks/McpKit.LoadTest/chart.p
 - From 8 clients on, the MCP path does 64 to 80% of the plain calls per second. Past 8 clients neither path goes faster: the load generator runs on the same 16 cores as the server, so these rows show where this one machine runs out, not a limit of the host.
 - The runs move by 10 to 20% from one to the next. A shorter warm-up (50 calls) put the single-client MCP median at 1 ms, because the tool path was still being JIT compiled, so use at least a few hundred warm-up calls.
 
+## Read cache
+
+The same load test against the ledger sample, run three times in one sitting: without a cache, with `WithMcpCache` in memory, and with Redis behind it (`--Cache:Seconds=60`, plus `--ConnectionStrings:Redis=localhost:6390` for the last one, Redis 7.4 in Docker on the same machine). 2026-12-09, .NET 10.0.15, Release, 2000 calls per client after 200 warm-up calls. Only the MCP rows are shown. The machine was busier than on 2026-11-22, so compare these rows with each other, not with the table above. Two runs gave the same picture; this is the second.
+
+| Clients | Cache | Calls/s | p50 ms | p95 ms | p99 ms |
+|---:|---|---:|---:|---:|---:|
+| 1 | none | 804 | 1.15 | 1.65 | 3.63 |
+| 1 | memory | 882 | 1.10 | 1.45 | 2.01 |
+| 1 | Redis | 596 | 1.61 | 2.16 | 3.05 |
+| 8 | none | 7691 | 0.96 | 1.61 | 3.07 |
+| 8 | memory | 7856 | 0.96 | 1.59 | 2.26 |
+| 8 | Redis | 5794 | 1.28 | 2.06 | 2.79 |
+
+- The sample's read model is in memory, so the endpoint costs almost nothing, and a memory cache has nothing to save: within the noise of no cache.
+- With Redis a call is about 0.4 to 0.5 ms slower at the median. That is the tag generation read on every call (ADR 0018), plus the entry itself when the memory copy is cold. It is the price of a write on one instance reaching every other instance.
+- So the cache pays off only for reads that cost more than that: a real database query, a downstream API. For an in-memory read, leave it off.
+
 ## Not measured yet
+
+- The read cache in front of a real database, where it saves the query.
 
 - A real database behind the endpoint. With the read model in memory the endpoint costs almost nothing, so this table shows McpKit's overhead at its largest share of a call.
 - Stateful sessions (`Stateless = false`), which are needed for resource subscriptions.

@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -79,19 +81,91 @@ internal sealed class EndpointMcpServerTool(EndpointTool tool) : McpServerTool
             arguments = call;
         }
 
-        var budget = Budget(services);
-        if (await InvokeWithinAsync(budget, arguments.AsReadOnly(), services, user, cancellationToken) is not { } response)
+        var callArguments = arguments.AsReadOnly();
+        if (tool.Endpoint.Metadata.GetMetadata<ToolCache>() is { } cache)
         {
-            return (ToolResults.TimedOut(budget!.Value), ToolCallOutcome.TimedOut, null);
+            return await CachedAsync(cache, callArguments, services, user, cancellationToken);
+        }
+
+        var executed = await ExecuteAsync(callArguments, services, user, cancellationToken);
+        if (executed.Outcome == ToolCallOutcome.Succeeded
+            && tool.Endpoint.Metadata.GetMetadata<ToolCacheInvalidation>() is { } invalidation)
+        {
+            await services.GetRequiredService<ToolCacheTags>()
+                .InvalidateAsync(ToolCache.Render(invalidation.Tags, callArguments), cancellationToken);
+        }
+
+        return (executed.Result, executed.Outcome, executed.Status);
+    }
+
+    private async Task<Executed> ExecuteAsync(
+        IReadOnlyDictionary<string, JsonElement> arguments,
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        CancellationToken cancellationToken)
+    {
+        var budget = Budget(services);
+        if (await InvokeWithinAsync(budget, arguments, services, user, cancellationToken) is not { } response)
+        {
+            return new(ToolResults.TimedOut(budget!.Value), ToolCallOutcome.TimedOut, null, null);
         }
 
         var redaction = services.GetRequiredService<McpKitOptions>().Redaction
             .CombinedWith(tool.Endpoint.Metadata.GetMetadata<ToolRedaction>());
+        var output = ToolOutput.Format(response, redaction);
 
-        return (
-            ToolResults.Output(ToolOutput.Format(response, redaction), isError: !response.IsSuccess),
+        return new(
+            ToolResults.Output(output, isError: !response.IsSuccess),
             response.IsSuccess ? ToolCallOutcome.Succeeded : ToolCallOutcome.Failed,
-            response.StatusCode);
+            response.StatusCode,
+            output);
+    }
+
+    // only successes are stored; anything else goes back to the model and the next call tries again
+    private async Task<(CallToolResult Result, ToolCallOutcome Outcome, int? Status)> CachedAsync(
+        ToolCache cache,
+        IReadOnlyDictionary<string, JsonElement> arguments,
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        CancellationToken cancellationToken)
+    {
+        var tags = ToolCache.Render(cache.Tags, arguments);
+        var generation = await services.GetRequiredService<ToolCacheTags>().GenerationAsync(tags, cancellationToken);
+        var key = $"mcpkit:{tool.Name}:{CallFingerprint.Caller(user)}:{CallFingerprint.Arguments(arguments)}{generation}";
+        var ran = false;
+        try
+        {
+            var cached = await services.GetRequiredService<HybridCache>().GetOrCreateAsync(
+                key,
+                async token =>
+                {
+                    ran = true;
+                    var executed = await ExecuteAsync(arguments, services, user, token);
+                    return executed.Outcome == ToolCallOutcome.Succeeded
+                        ? new CachedToolOutput(executed.Output!, executed.Status)
+                        : throw new NotCached(executed);
+                },
+                new HybridCacheEntryOptions { Expiration = cache.Expiry, LocalCacheExpiration = cache.Expiry },
+                tags,
+                cancellationToken);
+
+            Activity.Current?.SetTag(CacheTag, ran ? "miss" : "hit");
+            return (ToolResults.Output(cached.Text, isError: false), ToolCallOutcome.Succeeded, cached.StatusCode);
+        }
+        catch (NotCached notCached)
+        {
+            Activity.Current?.SetTag(CacheTag, "miss");
+            return (notCached.Executed.Result, notCached.Executed.Outcome, notCached.Executed.Status);
+        }
+    }
+
+    private const string CacheTag = "mcpkit.tool.cache";
+
+    private sealed record Executed(CallToolResult Result, ToolCallOutcome Outcome, int? Status, string? Output);
+
+    private sealed class NotCached(Executed executed) : Exception
+    {
+        public Executed Executed { get; } = executed;
     }
 
     private TimeSpan? Budget(IServiceProvider services) => tool.ChangesState

@@ -23,6 +23,8 @@ public static class McpKitServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ToolConfirmations>();
         services.AddSingleton<ToolRateLimiter>();
+        services.AddHybridCache();
+        services.AddSingleton<ToolCacheTags>();
         services.TryAddSingleton<IToolCallAudit, LoggerToolCallAudit>();
         services.AddMetrics();
         services.AddSingleton<ToolCallTelemetry>();

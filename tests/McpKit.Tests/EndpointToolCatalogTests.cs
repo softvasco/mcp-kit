@@ -106,6 +106,33 @@ public class EndpointToolCatalogTests
     }
 
     [Fact]
+    public void A_cache_on_a_write_tool_fails_at_discovery()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Discover(app =>
+            app.MapPost("/accounts/{id}/deposits", (Guid id) => id).WithName("Deposit").AsMcpWriteTool().WithMcpCache(TimeSpan.FromMinutes(1))));
+
+        Assert.Contains("WithMcpCache", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Cache_invalidation_on_a_read_tool_fails_at_discovery()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Discover(app =>
+            app.MapGet("/accounts/{id}", (Guid id) => id).WithName("GetAccount").AsMcpTool().InvalidatesMcpCache("account:{id}")));
+
+        Assert.Contains("InvalidatesMcpCache", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_cache_tag_naming_an_unknown_argument_fails_at_discovery()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Discover(app =>
+            app.MapGet("/accounts/{id}", (Guid id) => id).WithName("GetAccount").AsMcpTool().WithMcpCache(TimeSpan.FromMinutes(1), "account:{account_id}")));
+
+        Assert.Contains("{account_id}", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_write_tool_says_it_changes_state()
     {
         var tools = Discover(app =>

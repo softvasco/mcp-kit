@@ -19,3 +19,4 @@
 | [0015](0015-tool-telemetry-on-top-of-the-sdk.md) | Tool call telemetry on top of the SDK's, not next to it | Accepted |
 | [0016](0016-resource-change-notifications.md) | Resource change notifications, sent when the host says so | Accepted |
 | [0017](0017-time-budget-for-read-tools.md) | A time budget for read tools, enforced inside the tool call | Accepted |
+| [0018](0018-cache-for-read-tools.md) | An opt-in cache for read tools, on HybridCache | Accepted |
