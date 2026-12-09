@@ -1,0 +1,30 @@
+# 18. An opt-in cache for read tools, on HybridCache
+
+Date: 2026-12-09
+
+## Status
+
+Accepted
+
+## Context
+
+Agents repeat reads. A model that checks a balance, then a statement, then the balance again before it answers costs the API the same query twice in a few seconds. The time budget in ADR 0017 limits how long a slow read blocks the agent. It does nothing about the reads that didn't need to run at all.
+
+The HTTP output caching middleware can't help, for the same reason as rate limiting and request timeouts (ADR 0009, ADR 0017): a tool call runs the endpoint's request delegate in-process, so endpoint middleware never sees it.
+
+## Decision
+
+- A read tool opts in with `.WithMcpCache(expiry, tags)`. There is no host-wide default. A cached read is stale for up to `expiry`, and only the API author knows which reads can live with that.
+- The cache is `HybridCache` from Microsoft.Extensions.Caching.Hybrid. It keeps entries in memory, and also in whatever `IDistributedCache` the host registers (Redis with `AddStackExchangeRedisCache`, for example), so several API instances share entries. It also runs the endpoint once when several identical calls arrive together, instead of once per call.
+- The key is the tool name, the caller and a hash of the arguments, the same fingerprint the confirmation tokens use. Two users never share an entry, because the endpoint may answer differently per caller.
+- Only successful results are cached. A 404, a 5xx, a timeout or a rate-limit refusal goes back to the model and is not stored, so the next call tries again.
+- What gets stored is the output after redaction. Masked fields never reach Redis.
+- Tags can name arguments, as in `account:{id}`. A write tool declares what it changes with `.InvalidatesMcpCache("account:{id}")`, and after a successful write every entry with that tag is removed, for every caller.
+- Putting `WithMcpCache` on a write tool, or `InvalidatesMcpCache` on a read tool, fails at startup.
+- Rate limiting and argument checks run before the cache. A loop that hammers a cached tool still hits its limit.
+
+## Consequences
+
+- Invalidation only covers writes that go through MCP tools. A change made by another path (the HTTP API, a batch job) is visible only when the entry expires. Keep expiries short for data that changes outside the agent.
+- Tag removal in HybridCache is logical: entries are marked stale, not deleted from Redis, and expire on their own.
+- A cache hit is audited and counted like any successful call, with a `mcpkit.tool.cache` tag of `hit` or `miss` on the span, so the hit rate shows up in traces.
