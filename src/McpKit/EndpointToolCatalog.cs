@@ -99,6 +99,29 @@ public sealed class EndpointToolCatalog(EndpointDataSource endpoints)
                 $"Endpoint '{methods[0]} {route}' is a write tool, so it can't take WithMcpTimeout: a write stopped half way may still have happened.");
         }
 
+        var cache = endpoint.Metadata.GetMetadata<ToolCache>();
+        if (marker.ChangesState && cache is not null)
+        {
+            throw new InvalidOperationException(
+                $"Endpoint '{methods[0]} {route}' is a write tool, so it can't take WithMcpCache: a second call must run the write again.");
+        }
+
+        var invalidation = endpoint.Metadata.GetMetadata<ToolCacheInvalidation>();
+        if (!marker.ChangesState && invalidation is not null)
+        {
+            throw new InvalidOperationException(
+                $"Endpoint '{methods[0]} {route}' is a read tool, so it can't take InvalidatesMcpCache: it changes nothing.");
+        }
+
+        // a tag like account:{id} must name an argument, or every call would share one tag
+        var tags = cache?.Tags ?? invalidation?.Tags ?? [];
+        var arguments = ToolInputSchema.For(endpoint).GetProperty("properties").EnumerateObject().Select(p => p.Name).ToHashSet();
+        if (ToolCache.Placeholders(tags).FirstOrDefault(name => !arguments.Contains(name)) is { } unknown)
+        {
+            throw new InvalidOperationException(
+                $"Endpoint '{methods[0]} {route}' has a cache tag with {{{unknown}}}, which is not one of its arguments.");
+        }
+
         var name = marker.Name
             ?? endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName
             ?? throw new InvalidOperationException(

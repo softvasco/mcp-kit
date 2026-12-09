@@ -52,6 +52,22 @@ public static class McpToolEndpointConventionBuilderExtensions
         return builder.WithMetadata(new ToolTimeout(budget));
     }
 
+    /// <summary>Reuses this read tool's successful result, per caller and arguments.</summary>
+    public static TBuilder WithMcpCache<TBuilder>(this TBuilder builder, TimeSpan expiry, params string[] tags)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        return builder.WithMetadata(new ToolCache(expiry, tags));
+    }
+
+    /// <summary>Removes cached reads with these tags after this write tool succeeds.</summary>
+    public static TBuilder InvalidatesMcpCache<TBuilder>(this TBuilder builder, params string[] tags)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        return builder.WithMetadata(new ToolCacheInvalidation(tags));
+    }
+
     /// <summary>Masks fields in this tool's output on top of the host's rules.</summary>
     public static TBuilder WithMcpRedaction<TBuilder>(this TBuilder builder, Action<ToolRedaction> configure)
         where TBuilder : IEndpointConventionBuilder
