@@ -38,6 +38,9 @@ sequenceDiagram
     C->>K: tools/call deposit {id, amount}
     K->>K: rate limit per caller and tool
     K->>K: check arguments against the input schema
+    opt read tool with a cache, entry found
+        K-->>C: cached result (the endpoint does not run)
+    end
     opt write tool that needs confirmation
         K-->>C: confirmation_required + token (nothing ran)
         C->>K: same call + confirmation_token
@@ -145,6 +148,20 @@ builder.Services.AddMcpKit(options => options.ToolTimeout = new ToolTimeout(Time
 app.MapGet("/accounts/{id}/statement", GetStatement)
     .AsMcpTool()
     .WithMcpTimeout(TimeSpan.FromSeconds(15));
+```
+
+Agents repeat reads. A read tool can keep its successful result for a while, per caller and arguments, in `HybridCache` (memory, plus Redis or any `IDistributedCache` the host registers). Failures are never stored, and the output is stored after redaction. A write tool names the tags it makes stale, and a successful write drops them on every instance, including behind Redis, where plain tag removal didn't reach the other instances in our tests. A cache only pays off for reads that cost more than the lookup: with Redis that is about 0.5 ms a call ([performance](docs/performance.md#read-cache), [ADR 0018](docs/adr/0018-cache-for-read-tools.md)):
+
+```csharp
+builder.Services.AddStackExchangeRedisCache(options => options.Configuration = redis); // optional
+
+app.MapGet("/accounts/{id}/balance", GetBalance)
+    .AsMcpTool()
+    .WithMcpCache(TimeSpan.FromSeconds(30), "account:{id}");
+
+app.MapPost("/accounts/{id}/deposits", Deposit)
+    .AsMcpWriteTool()
+    .InvalidatesMcpCache("account:{id}");
 ```
 
 A tool is something the model decides to call. A resource is something the user picks and attaches, like an account or a page of a statement. Mark a GET endpoint with `.AsMcpResource()` and it is listed as a URI template, with its query parameters for paging. A read runs the endpoint with the same authorization and redaction as a tool call, and a 404 comes back as resource not found ([ADR 0013](docs/adr/0013-resources-from-get-endpoints.md)):
