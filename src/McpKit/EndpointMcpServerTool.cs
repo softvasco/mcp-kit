@@ -91,11 +91,8 @@ internal sealed class EndpointMcpServerTool(EndpointTool tool) : McpServerTool
         if (executed.Outcome == ToolCallOutcome.Succeeded
             && tool.Endpoint.Metadata.GetMetadata<ToolCacheInvalidation>() is { } invalidation)
         {
-            var hybrid = services.GetRequiredService<HybridCache>();
-            foreach (var tag in ToolCache.Render(invalidation.Tags, callArguments))
-            {
-                await hybrid.RemoveByTagAsync(tag, cancellationToken);
-            }
+            await services.GetRequiredService<ToolCacheTags>()
+                .InvalidateAsync(ToolCache.Render(invalidation.Tags, callArguments), cancellationToken);
         }
 
         return (executed.Result, executed.Outcome, executed.Status);
@@ -132,7 +129,9 @@ internal sealed class EndpointMcpServerTool(EndpointTool tool) : McpServerTool
         ClaimsPrincipal user,
         CancellationToken cancellationToken)
     {
-        var key = $"mcpkit:{tool.Name}:{CallFingerprint.Caller(user)}:{CallFingerprint.Arguments(arguments)}";
+        var tags = ToolCache.Render(cache.Tags, arguments);
+        var generation = await services.GetRequiredService<ToolCacheTags>().GenerationAsync(tags, cancellationToken);
+        var key = $"mcpkit:{tool.Name}:{CallFingerprint.Caller(user)}:{CallFingerprint.Arguments(arguments)}{generation}";
         var ran = false;
         try
         {
@@ -147,7 +146,7 @@ internal sealed class EndpointMcpServerTool(EndpointTool tool) : McpServerTool
                         : throw new NotCached(executed);
                 },
                 new HybridCacheEntryOptions { Expiration = cache.Expiry, LocalCacheExpiration = cache.Expiry },
-                ToolCache.Render(cache.Tags, arguments),
+                tags,
                 cancellationToken);
 
             Activity.Current?.SetTag(CacheTag, ran ? "miss" : "hit");
