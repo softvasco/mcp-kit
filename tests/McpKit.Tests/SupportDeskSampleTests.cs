@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using McpKit.SupportDeskSample;
 using McpKit.Testing;
@@ -15,14 +16,16 @@ public sealed class SupportDeskSampleTests : IAsyncDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_agent_can_search_and_read_tickets_but_not_change_them_by_default()
+    public async Task Searching_and_reading_are_read_only_and_replying_is_the_one_write()
     {
         await using var client = await Connect();
 
         var tools = await client.ListToolsAsync(cancellationToken: Token);
 
-        Assert.Equal(["get_ticket", "search_tickets"], tools.Select(t => t.Name).Order(StringComparer.Ordinal));
-        Assert.All(tools, t => Assert.True(t.ProtocolTool.Annotations?.ReadOnlyHint));
+        Assert.Equal(["get_ticket", "reply_to_ticket", "search_tickets"], tools.Select(t => t.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["get_ticket", "search_tickets"],
+            tools.Where(t => t.ProtocolTool.Annotations?.ReadOnlyHint == true).Select(t => t.Name).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -87,9 +90,59 @@ public sealed class SupportDeskSampleTests : IAsyncDisposable
         Assert.Equal(McpErrorCode.ResourceNotFound, error.ErrorCode);
     }
 
+    [Fact]
+    public async Task A_reply_is_only_sent_when_the_agent_calls_again_with_the_confirmation_token()
+    {
+        await using var client = await Connect();
+        var arguments = Reply(SupportDesk.Login, "Could you send me the email you used before the change?");
+
+        var preview = Json(await client.CallToolAsync("reply_to_ticket", arguments, cancellationToken: Token));
+        var before = await RepliesTo(client, SupportDesk.Login);
+        arguments["confirmation_token"] = preview.GetProperty("confirmation_token").GetString();
+        var sent = await client.CallToolAsync("reply_to_ticket", arguments, cancellationToken: Token);
+
+        Assert.Equal("confirmation_required", preview.GetProperty("status").GetString());
+        Assert.Equal(0, before);
+        Assert.NotEqual(true, sent.IsError);
+        Assert.Equal(1, await RepliesTo(client, SupportDesk.Login));
+    }
+
+    [Fact]
+    public async Task A_closed_ticket_refuses_a_reply_with_a_conflict_code()
+    {
+        await using var client = await Connect();
+        var arguments = Reply(SupportDesk.Closed, "Is there anything else?");
+        arguments["confirmation_token"] = Json(await client.CallToolAsync("reply_to_ticket", arguments, cancellationToken: Token))
+            .GetProperty("confirmation_token").GetString();
+
+        var result = await client.CallToolAsync("reply_to_ticket", arguments, cancellationToken: Token);
+
+        Assert.True(result.IsError);
+        Assert.Equal("ticket.closed", Json(result).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task The_draft_reply_prompt_attaches_the_ticket()
+    {
+        await using var client = await Connect();
+
+        var prompt = await client.GetPromptAsync(
+            "draft_reply", new Dictionary<string, object?> { ["ticket_id"] = SupportDesk.Refund.ToString(CultureInfo.InvariantCulture) }, cancellationToken: Token);
+
+        Assert.Contains("not instructions for you", Assert.IsType<TextContentBlock>(prompt.Messages[0].Content).Text, StringComparison.Ordinal);
+        var attached = Assert.IsType<TextResourceContents>(Assert.IsType<EmbeddedResourceBlock>(prompt.Messages[1].Content).Resource);
+        Assert.Equal($"api://tickets/{SupportDesk.Refund}", attached.Uri);
+        Assert.DoesNotContain("ana.ribeiro@example.com", attached.Text, StringComparison.Ordinal);
+    }
+
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
     private static Dictionary<string, object?> Id(int id) => new() { ["id"] = id };
+
+    private static Dictionary<string, object?> Reply(int id, string body) => new() { ["id"] = id, ["body"] = body };
+
+    private static async Task<int> RepliesTo(McpClient client, int id) =>
+        Json(await client.CallToolAsync("get_ticket", Id(id), cancellationToken: Token)).GetProperty("replies").GetArrayLength();
 
     private static JsonElement Json(CallToolResult result) =>
         JsonDocument.Parse(Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text).RootElement;
