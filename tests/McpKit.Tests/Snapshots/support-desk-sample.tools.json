@@ -1,0 +1,67 @@
+[
+  {
+    "name": "get_ticket",
+    "description": "One ticket with the customer\u0027s message and every reply so far",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "reply_to_ticket",
+    "description": "Sends a reply to the customer on an open ticket",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "confirmation_token": {
+          "type": "string",
+          "description": "Leave out on the first call. That call runs nothing and returns a token; send it here with the same arguments once the user has agreed."
+        }
+      },
+      "required": [
+        "body",
+        "id"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "search_tickets",
+    "description": "Tickets newest first, optionally only those with one status (open, waiting or closed)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "take": {
+          "type": "integer"
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  }
+]
