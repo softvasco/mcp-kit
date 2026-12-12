@@ -11,6 +11,7 @@
     <Project Path="samples/McpKit.LedgerSample/McpKit.LedgerSample.csproj" />
     <Project Path="samples/McpKit.OpenApiGateway/McpKit.OpenApiGateway.csproj" />
     <Project Path="samples/McpKit.Sample/McpKit.Sample.csproj" />
+    <Project Path="samples/McpKit.SupportDeskSample/McpKit.SupportDeskSample.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/McpKit.Tests/McpKit.Tests.csproj" />

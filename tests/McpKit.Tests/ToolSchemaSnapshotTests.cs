@@ -1,5 +1,6 @@
 using McpKit.LedgerSample;
 using McpKit.OpenApiGateway;
+using McpKit.SupportDeskSample;
 using McpKit.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,6 +21,15 @@ public class ToolSchemaSnapshotTests
         await using var client = await McpTestClient.ConnectAsync(host.CreateClient(), cancellationToken: Token);
 
         await McpToolSnapshot.MatchAsync(client, "ledger-sample", Token);
+    }
+
+    [Fact]
+    public async Task Support_desk_sample_tools()
+    {
+        await using var host = new WebApplicationFactory<SupportDesk>();
+        await using var client = await McpTestClient.ConnectAsync(host.CreateClient(), cancellationToken: Token);
+
+        await McpToolSnapshot.MatchAsync(client, "support-desk-sample", Token);
     }
 
     [Fact]
