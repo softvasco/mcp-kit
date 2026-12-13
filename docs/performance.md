@@ -51,10 +51,26 @@ The same load test against the ledger sample, run three times in one sitting: wi
 - With Redis a call is about 0.4 to 0.5 ms slower at the median. That is the tag generation read on every call (ADR 0018), plus the entry itself when the memory copy is cold. It is the price of a write on one instance reaching every other instance.
 - So the cache pays off only for reads that cost more than that: a real database query, a downstream API. For an in-memory read, leave it off.
 
+## Stateful sessions
+
+Resource subscriptions need `Stateless = false`: the server hands out an `Mcp-Session-Id` on initialize and keeps the session in memory until it is closed or goes idle. The ledger sample takes `--Mcp:Stateless=false`, so the same load test runs against both modes. 2026-12-13, .NET 10.0.15, Release, same machine as above, 2000 calls per client after 200 warm-up calls. Two runs of each, MCP rows only:
+
+| Clients | Mode | Calls/s run 1 | Calls/s run 2 | p50 ms run 1 | p50 ms run 2 |
+|---:|---|---:|---:|---:|---:|
+| 1 | stateless | 896 | 855 | 1.07 | 1.12 |
+| 1 | stateful | 1140 | 1093 | 0.85 | 0.84 |
+| 8 | stateless | 7887 | 7909 | 0.95 | 0.96 |
+| 8 | stateful | 9999 | 10219 | 0.73 | 0.72 |
+| 32 | stateless | 13127 | 15754 | 2.25 | 1.85 |
+| 32 | stateful | 11760 | 21215 | 2.63 | 1.36 |
+
+- I expected the session to cost something. It saves about 0.2 ms a call at 1 and 8 clients, the same in both runs. My reading is that a stateless request builds a fresh server for every call, while a stateful one reuses the session's server; I haven't profiled it to be sure.
+- At 32 clients the two runs disagree with each other by more than the modes differ, so that row says nothing either way. The machine is the limit there, as in the first table.
+- What a session does cost is memory and stickiness: each idle client holds a session until the idle timeout, and with more than one instance a client has to keep reaching the instance that issued its id. Stay stateless unless you need subscriptions.
+
 ## Not measured yet
 
 - The read cache in front of a real database, where it saves the query.
-
-- A real database behind the endpoint. With the read model in memory the endpoint costs almost nothing, so this table shows McpKit's overhead at its largest share of a call.
-- Stateful sessions (`Stateless = false`), which are needed for resource subscriptions.
+- A real database behind the endpoint. With the read model in memory the endpoint costs almost nothing, so the tables show McpKit's overhead at its largest share of a call.
+- Memory per idle stateful session.
 - Client and server on separate machines.
