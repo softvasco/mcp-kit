@@ -8,7 +8,8 @@ public static class Program
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddProblemDetails();
         builder.Services.AddSingleton<AccountReadModel>();
-        builder.Services.AddMcpKit();
+        // subscriptions need stateful sessions, so the load test can measure what they cost
+        builder.Services.AddMcpKit(options => options.Stateless = builder.Configuration.GetValue("Mcp:Stateless", true));
 
         // off unless asked for, so the load test can compare the same tool with and without a cache
         var cacheSeconds = builder.Configuration.GetValue("Cache:Seconds", 0);
