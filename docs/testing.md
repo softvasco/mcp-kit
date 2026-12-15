@@ -47,6 +47,30 @@ The file is `Snapshots/ledger-sample.tools.json`, next to the test. On a differe
 
 The path comes from `[CallerFilePath]`, so the source has to be where it was compiled. That holds when CI builds and tests in one job. It won't if you build with `PathMap` or run the tests from a separate artifact.
 
+## Resources, prompts and subscriptions
+
+`McpKit.Testing` has no helpers for these; the SDK client is enough. A resource read that fails comes back as a protocol error, not as an `IsError` result like a tool, so assert on the exception's code:
+
+```csharp
+var error = await Assert.ThrowsAsync<McpProtocolException>(
+    () => client.ReadResourceAsync("api://accounts/missing/statement", cancellationToken: Token).AsTask());
+
+Assert.Equal(McpErrorCode.ResourceNotFound, error.ErrorCode);
+```
+
+A prompt that attaches a resource returns it as the second message. Test that the attached read went through the same redaction and authorization as a direct read, since that's the path people forget:
+
+```csharp
+var result = await client.GetPromptAsync(
+    "review_account", new Dictionary<string, object?> { ["account_id"] = "acc-1" }, cancellationToken: Token);
+
+var embedded = Assert.IsType<TextResourceContents>(
+    Assert.IsType<EmbeddedResourceBlock>(result.Messages[1].Content).Resource);
+Assert.DoesNotContain("PT50000201231234567890154", embedded.Text, StringComparison.Ordinal);
+```
+
+Subscriptions need a host with `Stateless = false`. Resolve `IMcpResourceNotifier` from the host, notify two URIs, and check the client heard only the one it subscribed to. Notifications arrive on another thread, so wait on a `TaskCompletionSource` with a timeout instead of asserting straight away.
+
 ## What to cover
 
 | What can go wrong | How to test it |
