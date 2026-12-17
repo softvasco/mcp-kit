@@ -8,6 +8,7 @@
     <Project Path="benchmarks/McpKit.LoadTest/McpKit.LoadTest.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/McpKit.AppHost/McpKit.AppHost.csproj" />
     <Project Path="samples/McpKit.LedgerSample/McpKit.LedgerSample.csproj" />
     <Project Path="samples/McpKit.OpenApiGateway/McpKit.OpenApiGateway.csproj" />
     <Project Path="samples/McpKit.Sample/McpKit.Sample.csproj" />

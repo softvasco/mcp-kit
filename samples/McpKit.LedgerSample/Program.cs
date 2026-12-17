@@ -7,6 +7,7 @@ public static class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddProblemDetails();
+        builder.Services.AddHealthChecks();
         builder.Services.AddSingleton<AccountReadModel>();
         // subscriptions need stateful sessions, so the load test can measure what they cost
         builder.Services.AddMcpKit(options => options.Stateless = builder.Configuration.GetValue("Mcp:Stateless", true));
@@ -19,6 +20,8 @@ public static class Program
         }
 
         var app = builder.Build();
+
+        app.MapHealthChecks("/health");
 
         var accounts = app.MapGroup("/accounts");
 
