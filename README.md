@@ -230,6 +230,16 @@ dotnet run --project samples/McpKit.LedgerSample
 
 An agent sees `get_account` and `get_statement`, both read-only, described by the endpoints' summaries. An unknown account is a tool error carrying the endpoint's problem with `code: account.not_found`, and `take` outside 1 to 100 is refused by the endpoint rather than clamped, so the agent learns the limit from the error. The seeded account ids are in `AccountReadModel`.
 
+### Under Aspire, with the MCP Inspector
+
+[samples/McpKit.AppHost](samples/McpKit.AppHost) starts the ledger sample and the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) already pointed at its `/mcp` endpoint, through the Community Toolkit's inspector resource. It needs Node.js, because the inspector runs from npm:
+
+```bash
+dotnet run --project samples/McpKit.AppHost
+```
+
+The dashboard shows both resources, and the inspector waits until the ledger's `/health` answers. Open the inspector's URL from the dashboard, connect, and `get_account` and `get_statement` are listed and can be called with real arguments. I use it to see what an agent would get after changing an endpoint's summary or its problem details, without writing a client.
+
 ### Support desk sample
 
 [samples/McpKit.SupportDeskSample](samples/McpKit.SupportDeskSample) is the case most people try first: an assistant working through support tickets. The tickets live in a SQLite database in memory, created and seeded at startup, so it runs with nothing installed.
