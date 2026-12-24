@@ -240,6 +240,8 @@ dotnet run --project samples/McpKit.AppHost
 
 The dashboard shows both resources, and the inspector waits until the ledger's `/health` answers. Open the inspector's URL from the dashboard, connect, and `get_account` and `get_statement` are listed and can be called with real arguments. I use it to see what an agent would get after changing an endpoint's summary or its problem details, without writing a client.
 
+The sample exports its telemetry when Aspire sets the OTLP endpoint. Under Traces every call is a `POST /mcp/` with a `tools/call get_account` span below it, carrying `mcpkit.tool.outcome` and the endpoint's status, and a refused call is marked as an error even though the HTTP request was a 200. Under Metrics, the `McpKit` meter has the calls per tool and outcome.
+
 ### Support desk sample
 
 [samples/McpKit.SupportDeskSample](samples/McpKit.SupportDeskSample) is the case most people try first: an assistant working through support tickets. The tickets live in a SQLite database in memory, created and seeded at startup, so it runs with nothing installed.
