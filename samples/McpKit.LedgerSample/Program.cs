@@ -69,7 +69,8 @@ public static class Program
         var telemetry = builder.Services.AddOpenTelemetry()
             .WithTracing(tracing => tracing
                 .AddSource(SdkTelemetry)
-                .AddAspNetCoreInstrumentation(options => options.Filter = context => context.Request.Path != "/health"))
+                .AddAspNetCoreInstrumentation(options => options.Filter = context => context.Request.Path != "/health")
+                .AddProcessor(new ToolErrorTextFilter(SdkTelemetry)))
             .WithMetrics(metrics => metrics
                 .AddMeter(McpKitTelemetry.MeterName, SdkTelemetry)
                 .AddAspNetCoreInstrumentation());

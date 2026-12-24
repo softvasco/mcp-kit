@@ -45,6 +45,18 @@ public sealed class LedgerSampleTelemetryTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task The_endpoint_response_stays_out_of_the_failed_span()
+    {
+        await CallWithAnUnknownAccount();
+
+        var span = await ToolSpan();
+
+        Assert.NotNull(span);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Null(span.StatusDescription);
+    }
+
+    [Fact]
     public async Task The_call_count_is_exported_next_to_the_sdk_timings()
     {
         await CallWithAnUnknownAccount();
