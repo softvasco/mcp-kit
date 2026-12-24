@@ -130,6 +130,8 @@ builder.Services.AddOpenTelemetry()
     .WithMetrics(metrics => metrics.AddMeter(McpKitTelemetry.MeterName));
 ```
 
+Watch out for one thing when you add the SDK's source: when a tool fails, the SDK (2.5) copies the whole response into the span's status description. If your error responses carry customer data, it ends up in the trace backend. The ledger sample clears it with a small processor, [ToolErrorTextFilter](samples/McpKit.LedgerSample/ToolErrorTextFilter.cs), registered before the exporter.
+
 An agent in a loop calls the same tool far faster than a person would. Set a limit per client and tool for the whole host, and override it where a tool needs its own. A call over the limit doesn't reach the endpoint and returns `tool.rate_limited` with `retry_after_seconds`. Counts are kept in memory per instance, and there is no default because the right number depends on the API ([ADR 0009](docs/adr/0009-rate-limits-per-client-and-tool.md)):
 
 ```csharp
@@ -239,6 +241,10 @@ dotnet run --project samples/McpKit.AppHost
 ```
 
 The dashboard shows both resources, and the inspector waits until the ledger's `/health` answers. Open the inspector's URL from the dashboard, connect, and `get_account` and `get_statement` are listed and can be called with real arguments. I use it to see what an agent would get after changing an endpoint's summary or its problem details, without writing a client.
+
+The sample exports its telemetry when Aspire sets the OTLP endpoint. Under Traces every call is a `POST /mcp/` with a `tools/call get_account` span below it, carrying `mcpkit.tool.outcome` and the endpoint's status, and a refused call is marked as an error even though the HTTP request was a 200. Under Metrics, the `McpKit` meter has the calls per tool and outcome, after the first export a minute in.
+
+![The Aspire dashboard with a failed get_account call: the tools/call span, its outcome and the 404 from the endpoint](docs/images/aspire-tool-call.png)
 
 ### Support desk sample
 

@@ -1,11 +1,19 @@
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+
 namespace McpKit.LedgerSample;
 
 // a named entry point, so tests can reference this sample next to the other one
 public static class Program
 {
+    // the SDK's own source and meter share this name
+    private const string SdkTelemetry = "Experimental.ModelContextProtocol";
+
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        AddTelemetry(builder);
         builder.Services.AddProblemDetails();
         builder.Services.AddHealthChecks();
         builder.Services.AddSingleton<AccountReadModel>();
@@ -53,6 +61,25 @@ public static class Program
 
         app.MapMcpKit();
         app.Run();
+    }
+
+    private static void AddTelemetry(WebApplicationBuilder builder)
+    {
+        builder.Logging.AddOpenTelemetry(logging => logging.IncludeFormattedMessage = true);
+        var telemetry = builder.Services.AddOpenTelemetry()
+            .WithTracing(tracing => tracing
+                .AddSource(SdkTelemetry)
+                .AddAspNetCoreInstrumentation(options => options.Filter = context => context.Request.Path != "/health")
+                .AddProcessor(new ToolErrorTextFilter(SdkTelemetry)))
+            .WithMetrics(metrics => metrics
+                .AddMeter(McpKitTelemetry.MeterName, SdkTelemetry)
+                .AddAspNetCoreInstrumentation());
+
+        // Aspire sets the endpoint; on its own the sample exports nothing
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+        {
+            telemetry.UseOtlpExporter();
+        }
     }
 
     private static IResult AccountNotFound(Guid id) => Results.Problem(

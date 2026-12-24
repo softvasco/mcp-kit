@@ -28,3 +28,4 @@ What the SDK can't see is what McpKit decided. A call that hit the rate limit, o
 - The caller is not a metric tag. It would make one series per client, and the audit already has it.
 - The SDK's source name still starts with `Experimental`. A host has to add it with `AddSource` to get the spans, and it may change in a later SDK version; McpKit doesn't depend on the name.
 - Hosts opt in with `AddMeter(McpKitTelemetry.MeterName)`. Nothing is exported unless they do.
+- For a failed call the SDK sets the span's status description to the tool's whole response (seen in 2.5.0). The outcome and status tags are enough to find the failure, so a host that exports spans should clear the description. McpKit doesn't do it itself: the SDK writes it after the tool has returned, and a span processor belongs to the host. The ledger sample has one.
