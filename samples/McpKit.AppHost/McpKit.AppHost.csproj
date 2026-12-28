@@ -8,6 +8,7 @@
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.McpInspector" />
+    <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 </Project>
